@@ -21,8 +21,10 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 function falha(msg) { console.error('ERRO:', msg); process.exit(1); }
 
 // ---------------- Supabase (PostgREST) ----------------
+// Chaves novas do Supabase (sb_secret_...) vão só no cabeçalho apikey; as antigas (JWT) também no Authorization
+const cabecalhos = () => (KEY || '').startsWith('sb_') ? { apikey: KEY } : { apikey: KEY, Authorization: `Bearer ${KEY}` };
 async function api(method, path, body, prefer) {
-  const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
+  const headers = { ...cabecalhos(), 'Content-Type': 'application/json' };
   if (prefer) headers.Prefer = prefer;
   const res = await fetch(BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const txt = await res.text();
@@ -33,7 +35,7 @@ const sel = (t, q = '') => api('GET', `/${t}?${q}`);
 async function selTudo(t, q = '') {
   const out = []; const passo = 1000;
   for (let i = 0; ; i += passo) {
-    const headers = { apikey: KEY, Authorization: `Bearer ${KEY}`, Range: `${i}-${i + passo - 1}` };
+    const headers = { ...cabecalhos(), Range: `${i}-${i + passo - 1}` };
     const res = await fetch(`${BASE}/${t}?${q}`, { headers });
     if (!res.ok) throw new Error(`GET ${t} -> ${res.status}: ${(await res.text()).slice(0, 300)}`);
     const rows = await res.json(); out.push(...rows);
