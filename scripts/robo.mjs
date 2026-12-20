@@ -62,6 +62,28 @@ async function espn(path) {
   }
   throw new Error('ESPN não respondeu: ' + path);
 }
+// Tenta uma vez, sem insistir em erros 4xx (a ESPN devolve 400 para alguns intervalos)
+async function espnTalvez(path) {
+  try {
+    const res = await fetch(ESPN + path, { headers: { 'User-Agent': 'craque-da-rodada (jogo entre amigos)' } });
+    if (res.ok) return await res.json();
+    if (res.status >= 500) { await new Promise(r => setTimeout(r, 1500)); const r2 = await fetch(ESPN + path); if (r2.ok) return await r2.json(); }
+  } catch (e) { log(`ESPN ${path} falhou: ${e.message}`); }
+  return null;
+}
+const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+// Jogos entre duas datas: busca em blocos de 7 dias e, se a ESPN recusar, dia a dia
+async function jogosEntre(ini, fim) {
+  const todos = new Map(); const DIA = 864e5;
+  for (let a = new Date(ini); a <= fim; a = new Date(a.getTime() + 7 * DIA)) {
+    const b = new Date(Math.min(a.getTime() + 6 * DIA, fim.getTime()));
+    let d = await espnTalvez(`/scoreboard?dates=${ymd(a)}-${ymd(b)}&limit=500`);
+    let ev = d && d.events;
+    if (!ev) { ev = []; for (let x = new Date(a); x <= b; x = new Date(x.getTime() + DIA)) { const r = await espnTalvez(`/scoreboard?dates=${ymd(x)}`); if (r && r.events) ev.push(...r.events); } }
+    ev.forEach(e => todos.set(String(e.id), e));
+  }
+  return [...todos.values()];
+}
 const posDaEspn = ab => {
   const a = String(ab || '').toUpperCase();
   if (a === 'G' || a === 'GK') return 'GOL';
@@ -243,8 +265,8 @@ async function cmdSimular() {
 async function cmdCalendario() {
   const temporada = TEMPORADA_REAL;
   const clubes = await sel('clubes', 'select=*');
-  const data = await espn(`/scoreboard?dates=${temporada}0101-${temporada}1231&limit=1000`);
-  const eventos = (data.events || []).filter(e => (e.season?.year ?? temporada) === temporada);
+  log(`Buscando os jogos de ${temporada} na ESPN (pode levar alguns minutos)...`);
+  const eventos = (await jogosEntre(new Date(Date.UTC(temporada, 0, 1)), new Date(Date.UTC(temporada, 11, 31)))).filter(e => (e.season?.year ?? temporada) === temporada);
   if (eventos.length < 100) return log(`A ESPN ainda não publicou a tabela de ${temporada} (${eventos.length} jogos). A liga continua como está.`);
   eventos.sort((a, b) => new Date(a.date) - new Date(b.date));
   const cont = {}; const rows = [];
@@ -305,9 +327,9 @@ async function cmdRodada() {
   const partidas = await sel('partidas', `temporada=eq.${est.temporada}&rodada=eq.${est.rodada}&select=*&order=inicio.asc`);
   if (!partidas.length) return log('Nenhuma partida nesta rodada. Rode "calendario".');
   const datas = partidas.map(p => p.inicio).filter(Boolean).sort();
-  const ini = datas[0].slice(0, 10).replace(/-/g, ''), fim = datas[datas.length - 1].slice(0, 10).replace(/-/g, '');
-  const sb = await espn(`/scoreboard?dates=${ini}-${fim}&limit=200`);
-  for (const e of sb.events || []) {
+  const DIA = 864e5;
+  const evs = await jogosEntre(new Date(new Date(datas[0]).getTime() - DIA), new Date(new Date(datas[datas.length - 1]).getTime() + DIA));
+  for (const e of evs) {
     const p = partidas.find(x => x.espn_id === String(e.id)); if (!p) continue;
     const comp = e.competitions[0];
     p.status = statusEspn(comp);
@@ -369,8 +391,10 @@ async function cmdDiagnostico() {
   const t = await espn('/teams');
   const times = t.sports?.[0]?.leagues?.[0]?.teams || [];
   log(`ESPN /teams: ${times.length} clubes. Ex.:`, times.slice(0, 3).map(x => `${x.team.id} ${x.team.displayName} (${x.team.abbreviation})`).join(' | '));
-  const sb = await espn(`/scoreboard?dates=${TEMPORADA_REAL - 1}1101-${TEMPORADA_REAL - 1}1231&limit=50`);
-  const ev = (sb.events || []).find(e => statusEspn(e.competitions?.[0]) === 'encerrada');
+  const hoje = new Date();
+  const evs = await jogosEntre(new Date(hoje.getTime() - 45 * 864e5), hoje);
+  log(`Jogos encontrados nos últimos 45 dias: ${evs.length}`);
+  const ev = evs.filter(e => statusEspn(e.competitions?.[0]) === 'encerrada').pop();
   if (!ev) return log('Nenhum jogo encerrado encontrado para inspecionar.');
   log('Jogo de exemplo:', ev.name, ev.date);
   const s = await espn(`/summary?event=${ev.id}`);
