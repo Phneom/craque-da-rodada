@@ -1,0 +1,46 @@
+name: Robô da rodada
+
+on:
+  schedule:
+    - cron: '17 * * * *'   # de hora em hora: no modo real fecha o mercado e pontua a rodada
+  workflow_dispatch:
+    inputs:
+      comando:
+        description: 'O que fazer'
+        required: true
+        default: simular
+        type: choice
+        options:
+          - simular
+          - rodada
+          - elencos
+          - calendario
+          - reiniciar-simulado
+          - reiniciar-real
+          - diagnostico
+
+concurrency:
+  group: robo
+  cancel-in-progress: false
+
+jobs:
+  robo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rodar
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          TEMPORADA: ${{ vars.TEMPORADA }}
+        run: |
+          CMD="${{ github.event.inputs.comando || 'auto' }}"
+          case "$CMD" in
+            reiniciar-simulado) MODO=simulado node scripts/robo.mjs reiniciar ;;
+            reiniciar-real)     MODO=real node scripts/robo.mjs reiniciar ;;
+            *)                  node scripts/robo.mjs "$CMD" ;;
+          esac

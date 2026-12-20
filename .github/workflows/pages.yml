@@ -1,0 +1,41 @@
+name: Publicar site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gerar js/config.js com as variáveis do repositório
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            node -e 'const c={SUPABASE_URL:process.env.SUPABASE_URL.trim(),SUPABASE_ANON_KEY:process.env.SUPABASE_ANON_KEY.trim(),GITHUB_REPO:process.env.GITHUB_REPOSITORY};require("fs").writeFileSync("js/config.js","window.CRAQUE_CONFIG = "+JSON.stringify(c,null,2)+";\n")'
+            echo "config.js gerado"
+          else
+            echo "::warning::Crie as Variables SUPABASE_URL e SUPABASE_ANON_KEY em Settings > Secrets and variables > Actions > Variables"
+          fi
+      - name: Montar a pasta do site
+        run: mkdir _site && cp -r index.html css js _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: deploy
+        uses: actions/deploy-pages@v4

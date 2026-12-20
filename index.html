@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Craque da Rodada</title>
+<meta name="description" content="Fantasy game do Brasileirão entre amigos: monte seu time, dispute ligas e pontue com os scouts de cada rodada.">
+<meta name="theme-color" content="#0b5d33">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='20' fill='%23fff' stroke='%23ffd23f' stroke-width='3'/%3E%3Cpath d='M22 9l6 4.5-2.3 7h-7.4L16 13.5z' fill='%230f1f16'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<header class="top">
+ <div class="wrap">
+  <div class="logo">
+   <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#fff"/><path d="M22 9l6 4.5-2.3 7h-7.4L16 13.5z" fill="#0f1f16"/><path d="M8.5 19l7.5-5.5 2.3 7-4.4 6.2-5.4-1.6zM35.5 19l-7.5-5.5-2.3 7 4.4 6.2 5.4-1.6zM14 27l4.3-6.5h7.4L30 27l-3 7.2h-10z" fill="none" stroke="#0f1f16" stroke-width="1.6"/><circle cx="22" cy="22" r="20" fill="none" stroke="#ffd23f" stroke-width="2.5"/></svg>
+   <div><h1>Craque da Rodada</h1><small id="sub">Fantasy do Brasileirão entre amigos</small></div>
+  </div>
+  <div class="board" id="board"></div>
+ </div>
+ <div class="wrap"><nav class="tabs" id="tabs" aria-label="Seções"></nav></div>
+</header>
+<main><div class="wrap" id="view"><div class="card"><p class="mut">Carregando…</p></div></div></main>
+<div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
